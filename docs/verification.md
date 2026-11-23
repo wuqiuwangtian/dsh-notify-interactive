@@ -341,3 +341,9 @@ pnpm native:acceptance --host <本机可达的地址> --timed
 | 自动检查 | `pnpm verify` 通过 75 项测试、语法、构建与中英文渲染。随窗口实现删除旧窗口专用测试；保留跨标签、聚焦、事件／音效、一次性提交与失效回归。包内不包含 Electron、WinForms 或浏览器自绘窗。 |
 
 系统级单应用禁用、仅保留通知中心及勿扰模式的真实设置操作见第 15 节。阶段 4 使用相同 AUMID 和 WinRT 设置检查。对独立测试身份直接写入注册表的试验仍返回 accepted，该方式不能模拟 Windows 设置界面的禁用操作。原生 Windows Node 宿主与 Linux 原生桌面未做实机验收。
+
+### npm 分发
+
+2026-11-23，将 GitHub Release 的同一份 `0.3.0` 压缩包发布到 [npm](https://www.npmjs.com/package/dsh-notify-interactive/v/0.3.0)。从公共 registry 匿名下载后，与 GitHub 发布包逐字节比对一致，SHA-256 为 `83e28f36c7ddc314296f652c9b84f4e6588e48bb258471ab1330f9bc7ed716b8`。
+
+在临时 DSH Web profile 中通过 `dsh plugin --profile web add dsh-notify-interactive@0.3.0` 安装，确认 `--dump-config` 包含 `notify-interactive`。用 npm 下载的包启动隔离验收实例，从设置页投递一条测试通知。页面报告 Windows 已接受，从 WinRT 通知历史读回了对应条目。验收结束后移除了该条目并关闭隔离实例。
