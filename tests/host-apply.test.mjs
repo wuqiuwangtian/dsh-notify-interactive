@@ -43,6 +43,27 @@ test('host half registers presence and windows routes and the session event', ()
   assert.ok(events.has('session/event'))
 })
 
+test('DSH 0.3 routes use only the authenticated owner passed by webServer', async () => {
+  const { routes } = fakeContext(401)
+  const owner = { principal: { kind: 'owner' }, signal: AbortSignal.timeout(60000) }
+  for (const route of routes.values()) {
+    assert.equal(route.auth, 'required')
+    for (const [peer, expected] of [
+      [{ principal: { kind: 'guest' } }, 403],
+      [{ ...owner, signal: AbortSignal.abort() }, 401],
+      [null, 403],
+      [undefined, 401],
+      [owner, 405],
+    ]) {
+      let status
+      await route.handler({ method: 'DELETE' }, {
+        writeHead(code) { status = code }, end() {},
+      }, peer)
+      assert.equal(status, expected, route.path)
+    }
+  }
+})
+
 test('host presence route accepts an active web peer', async () => {
   const { routes } = fakeContext()
   const route = routes.get('/dsh-notify-interactive/presence')

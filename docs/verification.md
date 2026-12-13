@@ -347,3 +347,11 @@ pnpm native:acceptance --host <本机可达的地址> --timed
 2026-11-23，将 GitHub Release 的同一份 `0.3.0` 压缩包发布到 [npm](https://www.npmjs.com/package/dsh-notify-interactive/v/0.3.0)。从公共 registry 匿名下载后，与 GitHub 发布包逐字节比对一致，SHA-256 为 `83e28f36c7ddc314296f652c9b84f4e6588e48bb258471ab1330f9bc7ed716b8`。
 
 在临时 DSH Web profile 中通过 `dsh plugin --profile web add dsh-notify-interactive@0.3.0` 安装，确认 `--dump-config` 包含 `notify-interactive`。用 npm 下载的包启动隔离验收实例，从设置页投递一条测试通知。页面报告 Windows 已接受，从 WinRT 通知历史读回了对应条目。验收结束后移除了该条目并关闭隔离实例。
+
+## 18. DSH 0.3.0-rc.1 兼容性
+
+2026-12-13，Arch WSL、Windows、DSH Web `0.3.0-rc.1`。使用 `scripts/native-acceptance.mjs --bundle` 加载日常 profile 安装的 npm `0.3.0` 副本，隔离实例登录后设置、状态、presence 和交互同步均返回 503。新内核通过路由第三个参数提供已认证的 peer。修复宿主后还复现了 Web 读取 `uiSession.sessionStatus` 缺少注入的错误，导致审批只有正文。仓库修复按服务生命周期订阅新版状态表，保留旧版字段和旧版 connection 认证路径。
+
+使用仓库构建产物和本地测试模型复测。未登录访问设置返回 401，登录后设置和交互同步返回 200，焦点上报返回 204。默认聚焦当前会话时完成提醒静默，在设置页改成「始终」后宿主返回 `always`，前台完成通知进入 Windows 历史。切到新会话时，审批、简单单选、计划审核的历史条目分别有 2、4、0 个按钮。网页拒绝审批、提交单选后对应条目撤回。用历史中的提问 URL 在已登录页面导航，定位到原问题。计划在网页显示原生审核表单。
+
+`pnpm verify` 通过 76 项测试及中英文渲染。此次未复测人工点击 Windows 快捷按钮及旧内核实机运行。隔离实例已关闭。发布包仍为原版 `0.3.0`。

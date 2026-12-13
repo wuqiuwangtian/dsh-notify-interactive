@@ -12,9 +12,6 @@ import { createInteractionBroker } from './interactions.js'
 import { existsSync } from 'node:fs'
 import { messageForEvent, truncate } from './logic.js'
 
-const PRESENCE_PATH = '/dsh-notify-interactive/presence'
-const WINDOWS_PATH = '/dsh-notify-interactive/windows-notify'
-
 function readJson(req, limit = 16_384) {
   return new Promise((resolve, reject) => {
     let size = 0
@@ -64,14 +61,29 @@ export function applyHost(ctx, services = {}) {
     return { scope: 'reminders', native: true, enabled: reason !== 'disabled', available: Boolean(native),
       reason: native ? native.reason?.() : reason, profileId: profile?.dir ? notificationProfileId(profile.dir) : native?.profileId }
   }
-  function authorize(req, res) {
-    try {
-      const connection = ctx.get?.('connection') ?? ctx.connection
-      const rejection = connection?.requestRejection(req) ?? (connection ? undefined : 503)
-      if (rejection === undefined && connection.admit(req)?.peer?.principal?.kind === 'owner') return true
-      if (rejection === undefined) { writeJson(res, 403, { error: 'owner-required' }); return false }
-      writeJson(res, rejection, { error: 'not-authorized' })
-    } catch { writeJson(res, 503, { error: 'connection-unavailable' }) }
+  function authorize(req, res, peer) {
+    // DSH 0.3 authenticates required routes before passing the peer to the handler.
+    if (peer === undefined) {
+      // DSH 0.2 hands us the raw request and requires both connection checks.
+      try {
+        const connection = ctx.get?.('connection') ?? ctx.connection
+        const rejection = connection.requestRejection(req)
+        if (rejection !== undefined) {
+          writeJson(res, rejection, { error: 'not-authorized' })
+          return false
+        }
+        peer = connection.admit(req)?.peer
+      } catch {
+        writeJson(res, 503, { error: 'connection-unavailable' })
+        return false
+      }
+    }
+    if (peer?.signal?.aborted) {
+      writeJson(res, 401, { error: 'not-authorized' })
+      return false
+    }
+    if (peer?.principal?.kind === 'owner') return true
+    writeJson(res, 403, { error: 'owner-required' })
     return false
   }
 
@@ -80,7 +92,6 @@ export function applyHost(ctx, services = {}) {
   interactionSweep.unref?.()
 
   async function presenceRoute(req, res) {
-    if (!authorize(req, res)) return
     if (req.method !== 'POST') {
       res.writeHead(405)
       res.end()
@@ -98,7 +109,6 @@ export function applyHost(ctx, services = {}) {
   }
 
   async function windowsRoute(req, res) {
-    if (!authorize(req, res)) return
     if (req.method !== 'POST') {
       res.writeHead(405)
       res.end()
@@ -132,7 +142,6 @@ export function applyHost(ctx, services = {}) {
   }
 
   async function settingsRoute(req, res) {
-    if (!authorize(req, res)) return
     try {
       if (req.method === 'GET') { res.setHeader?.('cache-control', 'no-store'); writeJson(res, 200, await preferences.snapshot()); return }
       if (req.method !== 'POST') { writeJson(res, 405, { error: 'method' }); return }
@@ -148,7 +157,6 @@ export function applyHost(ctx, services = {}) {
 
   function interactionRoute(operation) {
     return async (req, res) => {
-      if (!authorize(req, res)) return
       if (req.method !== 'POST') { writeJson(res, 405, { error: 'method' }); return }
       try {
         const body = await readJson(req, 192000)
@@ -196,7 +204,6 @@ export function applyHost(ctx, services = {}) {
     return { status: 200, ...result }
   }
   async function coordinatedDelivery(req, res) {
-    if (!authorize(req, res)) return
     if (req.method !== 'POST') { writeJson(res, 405, { error: 'method' }); return }
     try {
       const { status, ...result } = await dispatch(await readJson(req, 64000))
@@ -219,29 +226,30 @@ export function applyHost(ctx, services = {}) {
       }
       scope.effect(() => () => { native?.dispose(); native = undefined }, 'dsh-notify-interactive: Windows transport')
     }
-    for (const [path, handler] of [['settings', settingsRoute], ['deliver', coordinatedDelivery], ['interactions', interactionRoute('sync')], ['interaction-execute', interactionRoute('execute')], ['interaction-result', interactionRoute('result')]]) {
-      scope.effect(() => scope.webServer.register({ kind: 'exact', path: `/dsh-notify-interactive/${path}`, handler }), `dsh-notify-interactive: ${path}`)
-    }
-    scope.effect(() => scope.webServer.register({
-      kind: 'exact',
-      path: '/dsh-notify-interactive/desktop-status',
-      handler(req, res) {
-        if (!authorize(req, res)) return
+    const routes = {
+      settings: settingsRoute,
+      deliver: coordinatedDelivery,
+      interactions: interactionRoute('sync'),
+      'interaction-execute': interactionRoute('execute'),
+      'interaction-result': interactionRoute('result'),
+      presence: presenceRoute,
+      'windows-notify': windowsRoute,
+      'desktop-status'(req, res) {
         if (req.method !== 'GET') { res.writeHead(405); res.end(); return }
         res.setHeader?.('cache-control', 'no-store')
         writeJson(res, 200, desktopStatus())
       },
-    }), 'dsh-notify-interactive: desktop status')
-    scope.effect(() => scope.webServer.register({
-      kind: 'exact',
-      path: PRESENCE_PATH,
-      handler: presenceRoute,
-    }), 'dsh-notify-interactive: presence route')
-    scope.effect(() => scope.webServer.register({
-      kind: 'exact',
-      path: WINDOWS_PATH,
-      handler: windowsRoute,
-    }), 'dsh-notify-interactive: windows fallback route')
+    }
+    for (const [path, handle] of Object.entries(routes)) {
+      scope.effect(() => scope.webServer.register({
+        kind: 'exact',
+        path: `/dsh-notify-interactive/${path}`,
+        auth: 'required',
+        handler(req, res, peer) {
+          if (authorize(req, res, peer)) return handle(req, res)
+        },
+      }), `dsh-notify-interactive: ${path}`)
+    }
   })
 
   ctx.on('session/event', (session, event) => {

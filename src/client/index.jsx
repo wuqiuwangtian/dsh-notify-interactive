@@ -54,8 +54,9 @@ export function apply(ctx) {
     : `page-${Date.now()}-${Math.random().toString(36).slice(2)}`)
   const capability = globalThis.fetch('/dsh-notify-interactive/desktop-status', { cache: 'no-store' })
     .then(response => response.ok ? response.json() : null).catch(() => null)
+  let sessionStatus
   const interactionBridge = createInteractionBridge({ clientId, resolveText,
-    getStatus: () => ctx.get('uiSession')?.sessionStatus?.getSnapshot?.(),
+    getStatus: () => sessionStatus?.getSnapshot(),
     makeToken: () => `${clientId}-${Date.now()}-${Math.random().toString(36).slice(2)}` })
   ctx.effect(() => { interactionBridge.start(); return () => interactionBridge.stop() }, 'dsh-notify-interactive: desktop interaction owner')
   const soundPlayer = createSoundPlayer()
@@ -194,38 +195,31 @@ export function apply(ctx) {
     runtime.ready = false
   }, 'dsh-notify-interactive: runtime cleanup')
 
-  // The engine is driven by the same live services the sidebar uses.
-  const uiSession = ctx.get('uiSession')
-  const sessionsService = ctx.get('sessions')
-  const ingest = () => {
-    try {
-      const status = uiSession?.sessionStatus?.getSnapshot?.()
-      if (status === undefined) return
+  function observeStatus(scope, source) {
+    const list = ctx.get('sessions').list
+    const ingest = () => {
       presence.report()
-      engine.ingest(status, sessionsService?.list?.getSnapshot?.())
-    } catch {
-      // A transient service replacement is retried by the next subscription tick.
+      engine.ingest(source.getSnapshot(), list.getSnapshot())
     }
-  }
-  ctx.effect(() => {
-    const disposers = []
-    if (typeof uiSession?.sessionStatus?.subscribe === 'function') {
-      disposers.push(uiSession.sessionStatus.subscribe(ingest))
-    }
-    if (typeof sessionsService?.list?.subscribe === 'function') {
-      disposers.push(sessionsService.list.subscribe(ingest))
-    }
-    ingest()
-    return () => {
-      for (const dispose of disposers) {
-        try {
-          dispose()
-        } catch {
-          // The service may already be disposed.
-        }
+    scope.effect(() => {
+      sessionStatus = source
+      const unsubscribeStatus = source.subscribe(ingest)
+      const unsubscribeList = list.subscribe(ingest)
+      ingest()
+      return () => {
+        sessionStatus = undefined
+        interactionBridge.reset()
+        engine.reset()
+        unsubscribeStatus()
+        unsubscribeList()
       }
-    }
-  }, 'dsh-notify-interactive: session status bridge')
+    }, 'dsh-notify-interactive: session status bridge')
+  }
+
+  // DSH 0.2 exposes a field. In 0.3 the status service has its own lifetime.
+  const uiSession = ctx.get('uiSession')
+  if ('sessionStatus' in uiSession) observeStatus(ctx, uiSession.sessionStatus)
+  else ctx.inject(['uiSession.sessionStatus'], scope => observeStatus(scope, scope.get('uiSession.sessionStatus')))
 
   ctx.on('connection/reset', () => { engine.reset(); interactionBridge.reset() })
 
