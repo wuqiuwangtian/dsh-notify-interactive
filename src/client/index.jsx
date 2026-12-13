@@ -109,7 +109,7 @@ export function apply(ctx) {
   runtime.resetSettings = () => settingsStore.reset()
   runtime.previewSound = (preset, volume) => soundPlayer.preview(preset, volume)
   runtime.ready = true
-  runtime.version = '0.3.0'
+  runtime.version = '0.3.1'
   ctx.effect(() => {
     const url = new URL(globalThis.location.href)
     const requestedSession = url.searchParams.get('dsh-notify-session')
