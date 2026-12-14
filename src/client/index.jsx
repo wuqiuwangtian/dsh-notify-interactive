@@ -1,3 +1,4 @@
+import { returnToSession } from './navigation.js'
 import { createElement } from 'react'
 import { runtime } from './runtime.js'
 import { translate as translateKey } from '../i18n/dict.js'
@@ -110,34 +111,7 @@ export function apply(ctx) {
   runtime.previewSound = (preset, volume) => soundPlayer.preview(preset, volume)
   runtime.ready = true
   runtime.version = '0.3.1'
-  ctx.effect(() => {
-    const url = new URL(globalThis.location.href)
-    const requestedSession = url.searchParams.get('dsh-notify-session')
-    if (!requestedSession) return
-    const targetProfile = url.searchParams.get('dsh-notify-profile')
-    let verified = targetProfile === null // Older notifications only carried a session id.
-    if (!verified) void capability.then(status => {
-      verified = status?.profileId === targetProfile
-      if (!verified) console.warn('[dsh-notify-interactive] notification profile could not be verified')
-    })
-    let attempts = 0
-    const timer = setInterval(() => {
-      attempts += 1
-      try {
-        const workspace = ctx.get('uiWorkspace')
-        const list = ctx.get('sessions')?.list?.getSnapshot?.()
-        if (verified && workspace && list?.byId?.[requestedSession]) {
-          workspace.openSession(requestedSession)
-          url.searchParams.delete('dsh-notify-session')
-          url.searchParams.delete('dsh-notify-profile')
-          globalThis.history.replaceState(null, '', url)
-          clearInterval(timer)
-        }
-      } catch { /* Retry while the initial session list is loading. */ }
-      if (attempts >= 40) clearInterval(timer)
-    }, 250)
-    return () => clearInterval(timer)
-  }, 'dsh-notify-interactive: return to session')
+  ctx.effect(() => returnToSession(ctx, capability), 'dsh-notify-interactive: return to session')
 
   try {
     // Diagnostics/support handle; the settings page is the normal entry point.

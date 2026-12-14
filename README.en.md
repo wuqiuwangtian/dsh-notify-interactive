@@ -24,7 +24,11 @@ Open **Settings → Interactive notifications** to configure notifications, audi
 
 A connected, authenticated page owning the live request enables one-time approval, rejection and short single-choice or text answers. Open the original session for a batch, a multi-select question or a plan. Clearing a notification leaves its request pending. Verify uncertain submissions in DSH.
 
-The host uses the bound DSH listener origin. If Windows reaches your instance through a proxy or another name, set `DSH_NOTIFY_WINDOWS_ORIGIN` to that trusted origin and restart. Reuse the same address, port and profile for historical links. If login is required, authenticate in the same browser and refresh the target page.
+The host uses the bound DSH listener origin. If Windows reaches your instance through a proxy or another name, set `DSH_NOTIFY_WINDOWS_ORIGIN` to that trusted origin and restart. Reuse the same address, port and profile for historical links.
+
+For new notifications, complete sign-in in the tab opened by the notification. If an older host only displays an authentication prompt, open the login URL printed by DSH in that tab. The tab keeps the target in `sessionStorage` for up to 15 minutes after activation. A missing session or a different profile leaves the default Web view unchanged.
+
+For notifications created before the upgrade, authenticate in another tab of the same browser and reload the original target page.
 
 The settings master switch controls reminders. `DSH_NOTIFY_WINDOWS=0` disables the Windows transport at host startup. The previous `DSH_NOTIFY_COMPANION=0` is honored when the new variable is absent. Native Linux desktop delivery has not been validated.
 

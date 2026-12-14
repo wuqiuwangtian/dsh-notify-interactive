@@ -10,7 +10,9 @@ test('native history activation uses only the configured origin and exact target
   const toast = nativeToast(fact, origin, 'profile-one', payload)
   const target = new URL(toast.url)
   assert.equal(target.origin, origin)
-  assert.deepEqual([...target.searchParams], [['dsh-notify-session', 'A & B'], ['dsh-notify-profile', toast.group]])
+  assert.equal(target.pathname, '/dsh-notify-interactive/open')
+  assert.equal(target.search, '')
+  assert.deepEqual([...new URLSearchParams(target.hash.slice(1))], [['dsh-notify-session', 'A & B'], ['dsh-notify-profile', toast.group]])
   assert.equal(toast.title, payload.sessionTitle)
   assert.equal(toast.body, payload.body)
   for (const invalid of ['file:///tmp', origin + '/?token=test', 'http://user@localhost']) {

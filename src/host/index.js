@@ -1,3 +1,5 @@
+import { landingPath } from '../navigation.js'
+import { landing } from './landing.js'
 /** Host coordinator: profile preferences, authenticated Web requests, event claims and desktop delivery.
  * It only observes session/event; no answer waterfall is registered or intercepted.
  */
@@ -226,6 +228,9 @@ export function applyHost(ctx, services = {}) {
       }
       scope.effect(() => () => { native?.dispose(); native = undefined }, 'dsh-notify-interactive: Windows transport')
     }
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact', path: landingPath, auth: 'anonymous', handler: landing,
+    }), 'dsh-notify-interactive: static landing page')
     const routes = {
       settings: settingsRoute,
       deliver: coordinatedDelivery,

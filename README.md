@@ -23,7 +23,9 @@ dsh plugin --profile web add dsh-notify-interactive@0.3.1
 - 在「设置 → 互动提醒」分别配置四类事件的通知、声音和音效，选择默认音效和音量。完成通知另有始终、离开当前会话、离开整个 DSH 窗口、从不四档。
 - 打开一个会话，在设置页点「测试桌面提醒」，再到 Win+N 的「DSH Web」下找到它。Windows 的应用开关、横幅开关和勿扰设置继续生效。升级沿用预览版的 Windows 通知身份。
 - 有在线且已认证的页面持有当前请求时，短审批可在系统通知里允许一次或拒绝；简单题支持短单选、输入或显式跳过。复杂提问和计划进入原 Web 界面处理。清除通知不会替你回答。结果不确定时，打开会话核对。
-- 默认使用 DSH 实际监听的 Web 地址。若通过反向代理或不同主机名登录，把 `DSH_NOTIFY_WINDOWS_ORIGIN` 设为 Windows 可达且已登录的 Web origin，例如 `https://dsh.example.org`，再重启。地址、端口和 profile 一致，才可在重启后用旧通知定位会话。需要登录时，在同一浏览器完成登录，再刷新目标页面。
+- 默认使用 DSH 实际监听的 Web 地址。若通过反向代理或不同主机名登录，把 `DSH_NOTIFY_WINDOWS_ORIGIN` 设为 Windows 可达且已登录的 Web origin，例如 `https://dsh.example.org`，再重启。地址、端口和 profile 一致，才可在重启后用旧通知定位会话。
+- 新通知需要登录时，请在通知打开的标签内完成登录。若旧内核只显示认证提示，在该标签打开 DSH 打印的登录链接。目标在点击后暂存 15 分钟，依赖浏览器允许使用 `sessionStorage`。会话已删除或 profile 不匹配时保留 Web 默认视图。
+- 升级前的通知仍使用原链接。若需要登录，在同一浏览器的另一标签登录后刷新原目标页。
 - 可从设置关闭提醒。要在宿主启动时禁用整个 Windows 通道，设置 `DSH_NOTIFY_WINDOWS=0`。兼容旧的 `DSH_NOTIFY_COMPANION=0`；显式设置新变量优先。缺少 Windows 互操作或动作辅助程序时，设置页提供状态。Linux 原生桌面未验收。
 
 ## 卸载

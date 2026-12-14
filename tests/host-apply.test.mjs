@@ -47,6 +47,7 @@ test('DSH 0.3 routes use only the authenticated owner passed by webServer', asyn
   const { routes } = fakeContext(401)
   const owner = { principal: { kind: 'owner' }, signal: AbortSignal.timeout(60000) }
   for (const route of routes.values()) {
+    if (route.path === '/dsh-notify-interactive/open') continue
     assert.equal(route.auth, 'required')
     for (const [peer, expected] of [
       [{ principal: { kind: 'guest' } }, 403],
@@ -122,4 +123,14 @@ test('disabling Windows at startup keeps old clients and test buttons from openi
     assert.equal(status, 503)
     assert.equal(result.delivery, 'disabled')
   }
+})
+
+test('only the static navigation page allows anonymous GET', () => {
+  const { routes } = fakeContext()
+  const route = routes.get('/dsh-notify-interactive/open')
+  assert.equal(route.auth, 'anonymous')
+  assert.equal(route.kind, 'exact')
+  let status
+  route.handler({ method: 'POST' }, { writeHead(code) { status = code }, end() {} })
+  assert.equal(status, 405)
 })

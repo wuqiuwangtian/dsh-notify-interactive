@@ -390,3 +390,13 @@ pnpm native:acceptance --host <本机可达的地址> --timed
 ### Desktop 激活
 
 本机 Desktop `0.2.2-rc.1` 的 `dsh:` 注册路径已失效，实际安装位置不同。Desktop 和 WSL Web 使用独立 profile。检查安装包及上游 [协议入口](https://github.com/deepseek-ai/deepseek-harness/blob/5cbf6b8d614020bb10f4c1343b0f26c61a40767f/apps/desktop/src/main.ts#L1590) 和 [重复启动处理](https://github.com/deepseek-ai/deepseek-harness/blob/5cbf6b8d614020bb10f4c1343b0f26c61a40767f/apps/desktop/src/main.ts#L1708)，只看到唤起主窗口的逻辑，未发现通过协议传入会话的处理。此次未启动 Desktop 或修改注册表。若继续验证，应先确认 Desktop 连接的是目标宿主，再验证独立的认证后导航路径。
+
+## 20. Web 通知正文登录交接与宿主重启
+
+2026-12-14，Arch WSL、Windows 11、Edge 159。开发版用通知的 URL 片段携带 profile 标识和会话 ID，链接不含认证凭据。仅新增匿名 GET 静态页 `/dsh-notify-interactive/open`，响应固定，脚本由 CSP 哈希限制。它在当前标签暂存片段后跳回同源根路径。插件读取后清除暂存，通过原 owner 接口核对 profile，再等待会话列表就绪。15 分钟从点击时开始计算，Windows 历史条目的年龄不影响定位。宿主无需保存编号或提供兑换接口。审批与回答路径保持原样。
+
+- DSH Web `0.3.0-rc.1`，用 `scripts/native-acceptance.mjs` 指定固定端口，在隔离工作区用本地 completion 模型创建会话，发送静音测试通知后切换到新会话。读取 WinRT 历史中的 launch，再向验收脚本发送 SIGHUP 重启宿主，确认同一条目仍在历史中，启动地址一致。未认证访问 desktop-status 返回 401。
+- Edge 新上下文打开该地址，在同页登录表单提交隔离实例的登录链接，主视图会话 ID 与通知目标一致，暂存已清除。只继承登录 cookie 的独立上下文中，旧版查询参数链接和新版链接均打开目标。换成错误 profile 或不存在的会话 ID 时保留默认会话。
+- DSH Web `0.2.2-rc.5`，使用隔离实例中真实会话与 profile 构造同格式地址。未登录时显示认证提示，在原标签打开 DSH 打印的登录链接后回到目标会话。
+- 两个隔离服务均已关闭。此次由 Playwright 打开链接，未人工点击 Win+N，未重启 Windows，未改动日常 profile。仅新版链接支持登录交接，旧链接需要已登录。禁用标签存储、超过 15 分钟或更换浏览器登录均可能失去目标。
+- `pnpm verify` 通过 82 项测试和中英文设置页渲染。

@@ -2,7 +2,7 @@
 
 更新于 2026-12-14。插件 `0.3.1` 适配 DSH Web `0.3.0-rc.1`，保留 `0.2.2-rc.5` 的认证和会话状态路径。当前实机环境为 Arch WSL 与 Windows 11。兼容性问题、修复及回归范围见[第 18 节](verification.md#18-dsh-030-rc1-兼容性)。
 
-[Issue #1](https://github.com/wuqiuwangtian/dsh-notify-interactive/issues/1) 的探索结果见[通知正文定位可行性验证](verification.md#19-通知正文定位可行性验证)。建议先解决登录后恢复目标与历史通知跨重启定位，再评估标签复用和 Desktop 联动。当前发布版行为不变。
+[Issue #1](https://github.com/wuqiuwangtian/dsh-notify-interactive/issues/1) 的探索结果见[通知正文定位可行性验证](verification.md#19-通知正文定位可行性验证)。本轮只优化 Web。登录交接与跨重启定位已在开发版实现，见[第 20 节](verification.md#20-web-通知正文登录交接与宿主重启)。不强制复用标签，不联动 Desktop。
 
 ## 1. Windows 通知体验
 

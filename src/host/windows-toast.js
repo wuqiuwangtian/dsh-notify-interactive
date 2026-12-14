@@ -1,3 +1,4 @@
+import { landingPath, sessionKey, profileKey } from '../navigation.js'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { execFile } from 'node:child_process'
@@ -36,8 +37,8 @@ export async function removeProfileHistory(profile) {
 export function nativeToast(fact, origin, profile, payload) {
   const url = new URL(origin)
   if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin || !fact.sessionId) throw Error('invalid-notification-target')
-  url.searchParams.set('dsh-notify-session', fact.sessionId)
-  url.searchParams.set('dsh-notify-profile', historyGroup(profile, false))
+  url.pathname = landingPath
+  url.hash = new URLSearchParams({ [sessionKey]: fact.sessionId, [profileKey]: notificationProfileId(profile) }).toString()
   return { url: url.href, title: payload.sessionTitle || payload.title, body: payload.body,
     group: historyGroup(profile, fact.kind !== 'completion'), tag: digest(fact.id) }
 }
