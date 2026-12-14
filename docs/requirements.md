@@ -2,6 +2,8 @@
 
 更新于 2026-12-14。插件 `0.3.1` 适配 DSH Web `0.3.0-rc.1`，保留 `0.2.2-rc.5` 的认证和会话状态路径。当前实机环境为 Arch WSL 与 Windows 11。兼容性问题、修复及回归范围见[第 18 节](verification.md#18-dsh-030-rc1-兼容性)。
 
+[Issue #1](https://github.com/wuqiuwangtian/dsh-notify-interactive/issues/1) 的探索结果见[通知正文定位可行性验证](verification.md#19-通知正文定位可行性验证)。建议先解决登录后恢复目标与历史通知跨重启定位，再评估标签复用和 Desktop 联动。当前发布版行为不变。
+
 ## 1. Windows 通知体验
 
 Windows 原生应用通知是唯一桌面提醒界面。横幅自然消失后，用户仍可在 Windows 通知中心找到该条目，点击回到事件所属的 DSH Web 会话。横幅和中心条目是同一条通知。Windows 控制外观、展示位置、停留时间、清除和系统级显示策略。按原生模板使用会话标题、必要摘要及操作。复杂交互使用 DSH 本身的页面。

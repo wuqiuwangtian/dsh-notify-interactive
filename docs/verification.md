@@ -361,3 +361,32 @@ pnpm native:acceptance --host <本机可达的地址> --timed
 2026-12-14，使用 `pnpm pack` 产物离线安装到临时目录。通过 `DSH_NOTIFY_DSH_BIN` 指定临时安装的 DSH `0.2.2-rc.5`，再用本机 `0.3.0-rc.1`，分别用 `node scripts/native-acceptance.mjs --bundle <安装目录>` 启动隔离实例。两个版本均在已登录页面报告插件 `0.3.1`、原生通道可用，设置和交互同步返回 200。
 
 旧内核前台完成后通知历史为空。切换会话后，后台审批通知在 Windows 历史中出现两个按钮。网页拒绝后，本地模型返回 `Approval outcome: rejected`，历史条目随即撤回。新版后台审批和简单提问分别显示两个和四个按钮。自动检查 `pnpm verify` 通过 76 项测试及中英文设置页渲染。
+
+## 19. 通知正文定位可行性验证
+
+2026-12-14，针对 [Issue #1](https://github.com/wuqiuwangtian/dsh-notify-interactive/issues/1)，在 Arch WSL、Windows 11、Edge 159 和 DSH Web `0.3.0-rc.1` 上用 `scripts/native-acceptance.mjs --bundle` 加载基于 `93397b8` 的隔离原型。以下结果仅适用于实验，未合入插件。
+
+### 登录后恢复会话
+
+`0.3.1` 在已登录时可读取正文 URL 的会话和 profile 参数。未登录时，在同一页提交登录表单后，DSH 通过 `location.replace('./')` 返回首页，原查询参数被丢弃。
+
+原型从可信 origin 生成正文地址。匿名静态页只把 URL 片段中的随机编号暂存到当前标签的 `sessionStorage`，随后返回 DSH 首页。该页不包含会话信息或登录凭据。登录后插件通过需要 owner 身份的 POST 一次性取回目标，核对 profile 和会话列表后调用 `uiWorkspace.openSession`。
+
+使用本地测试模型及两条静音测试通知，从 Windows 通知历史读取实际启动地址，再由 Playwright 在 Edge 打开。核对目标会话 ID 和标题，未人工点击 Win+N。
+
+| 场景 | 观察结果 |
+|---|---|
+| 未登录时请求目标 | HTTP 401，编号仍可用 |
+| 在同一标签提交真实登录表单 | 回到 `Local acceptance complete.`，编号从标签存储中清除 |
+| 再次兑换同一编号 | HTTP 410 |
+| 关闭全部测试页面，用保留登录状态的新浏览器上下文打开另一条地址 | 定位到目标会话，期间宿主持续运行 |
+
+编号只在宿主内存中有效 15 分钟，重启会丢失，未使用的条目尚无回收机制。正式方案需覆盖长期保留的历史通知、宿主重启、已删除会话及旧链接兼容，并单独评审匿名静态页的必要性。此次未验证操作系统重启或旧内核。
+
+### 复用已打开的标签
+
+同源标签通过 `BroadcastChannel` 传递测试目标，接收页调用 `window.focus()` 和 `openSession`。Playwright 默认让两页同时报告聚焦。关闭 CDP 焦点模拟后，接收页的会话已切换但 `document.hasFocus()` 仍为 false，Windows 的 Edge 窗口标题也仍为发送页。后台接收成功不能证明用户已看到目标。建议默认在新打开的页面定位，只有旧页确认处于前台且实例匹配后才考虑交接。
+
+### Desktop 激活
+
+本机 Desktop `0.2.2-rc.1` 的 `dsh:` 注册路径已失效，实际安装位置不同。Desktop 和 WSL Web 使用独立 profile。检查安装包及上游 [协议入口](https://github.com/deepseek-ai/deepseek-harness/blob/5cbf6b8d614020bb10f4c1343b0f26c61a40767f/apps/desktop/src/main.ts#L1590) 和 [重复启动处理](https://github.com/deepseek-ai/deepseek-harness/blob/5cbf6b8d614020bb10f4c1343b0f26c61a40767f/apps/desktop/src/main.ts#L1708)，只看到唤起主窗口的逻辑，未发现通过协议传入会话的处理。此次未启动 Desktop 或修改注册表。若继续验证，应先确认 Desktop 连接的是目标宿主，再验证独立的认证后导航路径。
