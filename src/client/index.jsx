@@ -110,7 +110,7 @@ export function apply(ctx) {
   runtime.resetSettings = () => settingsStore.reset()
   runtime.previewSound = (preset, volume) => soundPlayer.preview(preset, volume)
   runtime.ready = true
-  runtime.version = '0.3.1'
+  runtime.version = '0.3.2'
   ctx.effect(() => returnToSession(ctx, capability), 'dsh-notify-interactive: return to session')
 
   try {

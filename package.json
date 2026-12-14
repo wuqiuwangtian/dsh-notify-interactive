@@ -1,6 +1,6 @@
 {
   "name": "dsh-notify-interactive",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Native Windows Notification Center reminders and explicit replies for DSH Web.",
   "type": "module",
   "main": "lib/index.js",

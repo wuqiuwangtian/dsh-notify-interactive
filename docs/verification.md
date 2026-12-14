@@ -400,3 +400,11 @@ pnpm native:acceptance --host <本机可达的地址> --timed
 - DSH Web `0.2.2-rc.5`，使用隔离实例中真实会话与 profile 构造同格式地址。未登录时显示认证提示，在原标签打开 DSH 打印的登录链接后回到目标会话。
 - 两个隔离服务均已关闭。此次由 Playwright 打开链接，未人工点击 Win+N，未重启 Windows，未改动日常 profile。仅新版链接支持登录交接，旧链接需要已登录。禁用标签存储、超过 15 分钟或更换浏览器登录均可能失去目标。
 - `pnpm verify` 通过 82 项测试和中英文设置页渲染。
+
+## 21. 0.3.2 候选包验收
+
+2026-12-14，Arch WSL、Windows 11、DSH Web `0.3.0-rc.1`。使用 `pnpm pack` 打包，再以 `npm install --offline --ignore-scripts` 安装到临时目录，核对安装后的 lib 与仓库构建产物一致。另在仅含受版本控制文件的干净目录执行 `pnpm install --frozen-lockfile`、`pnpm verify` 和 `pnpm pack`。两次验证均通过 82 项测试及中英文设置页渲染。两份 tgz 的 SHA-256 均为 `adb6ac801c18aa123dfc0a3ca96dd28d597ec162d7604776b3200ea16d6e49fb`。
+
+通过 `scripts/native-acceptance.mjs --bundle` 加载离线安装的包，Edge 运行时报告 `0.3.2`。在本地模型完成会话后切换到新会话，发送指向原会话的静音测试通知。Windows 返回 accepted，WinRT 历史中出现对应条目。对验收脚本发送 SIGHUP 后，原地址、端口和 profile 不变，历史条目的启动地址与重启前一致。未登录请求 desktop-status 返回 401。Playwright 在新的 Edge 上下文打开该地址、提交同页登录表单，主会话 ID 命中目标，标签暂存已清除。
+
+人工验收前先在默认 Edge 打开隔离登录链接。用户首次看到新会话，此时通知历史中仍有对应条目，无法确认首次是否已激活通知。用户再次从 Win+N 点击指定正文后确认看到目标消息 `Web 0.3.2 acceptance`，对应历史条目由 1 变为 0。多标签对照中，原标签停在非目标会话，同一浏览器上下文连续三次新开标签访问历史链接，均定位到原会话。首次现象原因未定。下次验收应先明确区分登录标签和点击后打开的标签。隔离服务已停止，临时 profile 已清理。

@@ -9,10 +9,10 @@ Windows Notification Center reminders for DSH Web approvals, questions, plan rev
 In the environment where DSH runs, install or upgrade to the specified version from npm:
 
 ```sh
-dsh plugin --profile web add dsh-notify-interactive@0.3.1
+dsh plugin --profile web add dsh-notify-interactive@0.3.2
 ```
 
-You can also download and extract [dsh-notify-interactive-0.3.1.tgz](https://github.com/wuqiuwangtian/dsh-notify-interactive/releases/download/v0.3.1/dsh-notify-interactive-0.3.1.tgz), then use DSH’s `plugin_manager` operation `install_bundle` with the absolute path of the extracted package or built checkout. A profile already linked to a local checkout can use its updated build directly.
+You can also download and extract [dsh-notify-interactive-0.3.2.tgz](https://github.com/wuqiuwangtian/dsh-notify-interactive/releases/download/v0.3.2/dsh-notify-interactive-0.3.2.tgz), then use DSH’s `plugin_manager` operation `install_bundle` with the absolute path of the extracted package or built checkout. A profile already linked to a local checkout can use its updated build directly.
 
 This version was tested with Arch WSL, Windows 11 and DSH 0.2.2-rc.5 and 0.3.0-rc.1. After installing or upgrading, restart DSH Web and reload its open pages. The host registers a windowless Windows activator for the current user.
 
